@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>할 일 목록</title>
+
+  <!-- Tailwind CSS를 인터넷에서 불러옵니다 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
+
+  <!--
+    전체 카드 박스입니다.
+    - w-full max-w-md : 너비는 최대 448px (모바일에서는 꽉 채움)
+    - shadow-xl : 진한 그림자로 카드처럼 보이게
+  -->
+  <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6">
+
+    <!-- 앱 제목 -->
+    <h1 class="text-2xl font-bold text-gray-800 mb-6 text-center">
+      📝 할 일 목록
+    </h1>
+
+    <!-- ───────────────────────────────
+         입력 영역: 텍스트 필드 + 추가 버튼
+         ─────────────────────────────── -->
+    <div class="flex gap-2 mb-6">
+
+      <!--
+        할 일을 입력하는 텍스트 필드입니다.
+        - id="todoInput" : JavaScript에서 이 요소를 찾을 때 사용
+        - onkeydown="handleKey(event)" : 키를 누를 때 함수 실행 (Enter 감지용)
+        - placeholder : 아무것도 입력 안 했을 때 보이는 안내 문구
+      -->
+      <input
+        id="todoInput"
+        type="text"
+        placeholder="할 일을 입력하세요..."
+        onkeydown="handleKey(event)"
+        class="flex-1 border border-gray-300 rounded-xl px-4 py-2 text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent"
+      />
+
+      <!--
+        추가 버튼입니다.
+        onclick="addTodo()" : 클릭하면 addTodo 함수가 실행됩니다
+      -->
+      <button
+        onclick="addTodo()"
+        class="bg-indigo-500 hover:bg-indigo-600 active:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl transition-colors duration-150"
+      >
+        추가
+      </button>
+    </div>
+
+    <!-- ───────────────────────────────
+         할 일 목록이 여기에 쌓입니다.
+         처음엔 비어 있고, JavaScript가 항목을 추가합니다.
+         ─────────────────────────────── -->
+    <ul id="todoList" class="space-y-2">
+      <!-- 할 일 항목들이 여기에 추가됩니다 -->
+    </ul>
+
+    <!--
+      할 일이 하나도 없을 때 보여주는 안내 문구입니다.
+      id="emptyMsg" : JavaScript로 보이기/숨기기를 제어합니다
+    -->
+    <p id="emptyMsg" class="text-center text-gray-400 mt-6 text-sm">
+      아직 할 일이 없어요. 위에서 추가해보세요! 😊
+    </p>
+
+    <!-- 완료/전체 카운트 표시 -->
+    <div id="statusBar" class="hidden mt-4 pt-4 border-t border-gray-100 flex justify-between text-sm text-gray-400">
+      <span id="doneCount">완료: 0개</span>
+      <span id="totalCount">전체: 0개</span>
+    </div>
+
+  </div><!-- 카드 끝 -->
+
+  <script>
+    // ─────────────────────────────────────────────
+    // 데이터 저장소
+    // todos 배열은 모든 할 일 항목을 담고 있습니다.
+    // 마치 메모장에 줄을 쭉 적어둔 것과 같아요!
+    //
+    // 각 항목(객체)은 이런 모양입니다:
+    // { id: 1, text: "공부하기", done: false }
+    //   id   → 항목마다 고유한 번호 (나중에 찾을 때 사용)
+    //   text → 할 일 내용
+    //   done → 완료 여부 (true/false)
+    // ─────────────────────────────────────────────
+    let todos = [];
+    let nextId = 1; // 새 항목에 붙일 번호 (추가할 때마다 1씩 늘어납니다)
+
+    // ─────────────────────────────────────────────
+    // 할 일 추가 함수
+    // "추가" 버튼을 클릭하거나 Enter를 누르면 실행됩니다.
+    // ─────────────────────────────────────────────
+    function addTodo() {
+      // 입력 필드 요소를 가져옵니다
+      const input = document.getElementById("todoInput");
+
+      // trim() : 앞뒤 공백을 제거합니다 (스페이스만 입력하는 것을 막아줘요)
+      const text = input.value.trim();
+
+      // 아무것도 입력하지 않았으면 아무것도 하지 않습니다
+      if (text === "") return;
+
+      // 새 할 일 객체를 만들어서 배열에 추가합니다
+      todos.push({
+        id: nextId,   // 고유 번호
+        text: text,   // 입력한 내용
+        done: false   // 처음엔 완료되지 않은 상태
+      });
+
+      nextId = nextId + 1; // 다음번에 쓸 번호를 1 올립니다
+
+      input.value = ""; // 입력 필드를 비웁니다
+      render();         // 화면을 다시 그립니다
+    }
+
+    // ─────────────────────────────────────────────
+    // 완료 상태 토글 함수
+    // 체크박스를 클릭하면 done 값을 반대로 바꿉니다.
+    // true → false, false → true (전등 스위치처럼요!)
+    // ─────────────────────────────────────────────
+    function toggleTodo(id) {
+      // todos 배열에서 id가 일치하는 항목을 찾습니다
+      const todo = todos.find(function(item) {
+        return item.id === id;
+      });
+
+      if (todo) {
+        todo.done = !todo.done; // !는 반대값을 의미합니다 (!true = false)
+        render();
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // 삭제 함수
+    // 특정 id의 항목을 배열에서 제거합니다.
+    // filter()는 조건에 맞는 항목만 남긴 새 배열을 만들어요.
+    // ─────────────────────────────────────────────
+    function deleteTodo(id) {
+      // id가 다른 항목들만 남기고, 해당 id 항목은 빠집니다
+      todos = todos.filter(function(item) {
+        return item.id !== id;
+      });
+      render();
+    }
+
+    // ─────────────────────────────────────────────
+    // Enter 키 감지 함수
+    // 입력 필드에서 Enter를 누르면 addTodo()를 실행합니다.
+    // event.key로 어떤 키를 눌렀는지 알 수 있어요.
+    // ─────────────────────────────────────────────
+    function handleKey(event) {
+      if (event.key === "Enter") {
+        addTodo();
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // 화면 렌더링 함수
+    // todos 배열을 보고 화면을 새로 그립니다.
+    // 데이터가 바뀔 때마다 이 함수를 호출하면
+    // 화면이 항상 최신 상태를 보여줍니다!
+    // ─────────────────────────────────────────────
+    function render() {
+      const list      = document.getElementById("todoList");
+      const emptyMsg  = document.getElementById("emptyMsg");
+      const statusBar = document.getElementById("statusBar");
+      const doneCount = document.getElementById("doneCount");
+      const totalCount = document.getElementById("totalCount");
+
+      // 목록을 완전히 비운 뒤 다시 채웁니다
+      list.innerHTML = "";
+
+      if (todos.length === 0) {
+        // 항목이 없으면 안내 문구를 보여줍니다
+        emptyMsg.classList.remove("hidden");
+        statusBar.classList.add("hidden");
+        return; // 더 이상 실행하지 않고 함수를 종료합니다
+      }
+
+      // 항목이 있으면 안내 문구를 숨기고 상태 바를 보여줍니다
+      emptyMsg.classList.add("hidden");
+      statusBar.classList.remove("hidden");
+
+      // todos 배열을 순서대로 돌면서 항목 하나씩 HTML로 만듭니다
+      todos.forEach(function(todo) {
+        // <li> 요소를 새로 만듭니다 (목록의 한 줄)
+        const li = document.createElement("li");
+
+        // done 여부에 따라 다른 스타일을 적용합니다
+        li.className = [
+          "flex items-center gap-3 p-3 rounded-xl border transition-colors duration-200",
+          todo.done
+            ? "bg-gray-50 border-gray-100"   // 완료: 연한 회색
+            : "bg-white border-gray-200"      // 미완료: 흰색
+        ].join(" ");
+
+        // li 안의 내용을 HTML 문자열로 작성합니다
+        // 백틱(`)을 쓰면 변수를 ${ } 안에 넣을 수 있습니다 (템플릿 리터럴)
+        li.innerHTML = `
+          <!--
+            체크박스입니다.
+            onchange → 체크 상태가 바뀔 때 toggleTodo 실행
+          -->
+          <input
+            type="checkbox"
+            ${todo.done ? "checked" : ""}
+            onchange="toggleTodo(${todo.id})"
+            class="w-5 h-5 accent-indigo-500 cursor-pointer flex-shrink-0"
+          />
+
+          <!--
+            할 일 텍스트입니다.
+            done이 true이면 line-through(줄 긋기)와 회색을 적용합니다.
+          -->
+          <span class="flex-1 text-sm ${todo.done ? "line-through text-gray-400" : "text-gray-700"}">
+            ${escapeHtml(todo.text)}
+          </span>
+
+          <!--
+            삭제 버튼입니다.
+            onclick → 클릭하면 해당 id의 항목을 삭제합니다
+          -->
+          <button
+            onclick="deleteTodo(${todo.id})"
+            class="text-gray-300 hover:text-red-400 transition-colors duration-150 flex-shrink-0 text-lg leading-none"
+            title="삭제"
+          >
+            ✕
+          </button>
+        `;
+
+        // 완성된 <li>를 목록(<ul>)에 추가합니다
+        list.appendChild(li);
+      });
+
+      // 완료 개수와 전체 개수를 업데이트합니다
+      const done  = todos.filter(function(t) { return t.done; }).length;
+      const total = todos.length;
+      doneCount.textContent  = `완료: ${done}개`;
+      totalCount.textContent = `전체: ${total}개`;
+    }
+
+    // ─────────────────────────────────────────────
+    // XSS 방어용 이스케이프 함수
+    // 사용자가 입력한 텍스트를 HTML에 그대로 넣으면
+    // 악의적인 스크립트가 실행될 수 있어요.
+    // 특수문자를 안전한 기호로 바꿔줍니다.
+    // ─────────────────────────────────────────────
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 페이지가 처음 열릴 때 빈 화면을 한 번 그립니다
+    render();
+  </script>
+
+</body>
+</html>

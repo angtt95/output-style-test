@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스톱워치</title>
+
+  <!-- Tailwind CSS를 인터넷에서 불러옵니다 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /*
+      숫자가 바뀔 때 흔들리지 않도록 고정 너비 폰트를 씁니다.
+      일반 폰트는 숫자마다 너비가 달라서 시간이 바뀌면 글자가 좌우로 흔들려요.
+      'tabular-nums' 설정이 모든 숫자를 같은 너비로 맞춰줍니다.
+    */
+    #display {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-900 min-h-screen flex items-center justify-center">
+
+  <!--
+    전체 카드 박스입니다.
+    어두운 배경(bg-gray-900)에 살짝 밝은 카드(bg-gray-800)를 올려서
+    세련된 다크 모드 느낌을 줍니다.
+  -->
+  <div class="bg-gray-800 rounded-3xl shadow-2xl p-10 flex flex-col items-center gap-8 w-80">
+
+    <!-- 앱 제목 -->
+    <h1 class="text-gray-400 text-sm font-semibold tracking-widest uppercase">
+      Stopwatch
+    </h1>
+
+    <!-- ───────────────────────────────
+         시간 표시 영역
+         00:00:00 형식으로 시간을 보여줍니다.
+         ─────────────────────────────── -->
+    <div class="flex flex-col items-center gap-1">
+      <!--
+        메인 시간 표시 (시:분:초)
+        id="display" : JavaScript가 이 요소를 찾아 숫자를 바꿉니다
+      -->
+      <div
+        id="display"
+        class="text-7xl font-bold text-white tracking-tight"
+      >
+        00:00:00
+      </div>
+
+      <!--
+        밀리초(1/100초) 표시입니다.
+        id="millis" : 0.01초 단위까지 보여줍니다
+      -->
+      <div
+        id="millis"
+        class="text-2xl font-medium text-gray-500 tracking-widest"
+      >
+        .00
+      </div>
+    </div>
+
+    <!-- ───────────────────────────────
+         버튼 영역: 시작/일시정지 + 리셋
+         ─────────────────────────────── -->
+    <div class="flex gap-4">
+
+      <!--
+        시작/일시정지 버튼입니다.
+        실행 중일 때는 "일시정지", 멈춰 있을 때는 "시작"으로 텍스트가 바뀝니다.
+        id="startStopBtn" : JavaScript로 텍스트와 색상을 바꿀 때 사용합니다
+      -->
+      <button
+        id="startStopBtn"
+        onclick="toggleStartStop()"
+        class="bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-white font-bold px-8 py-3 rounded-2xl text-base transition-colors duration-150 min-w-28"
+      >
+        시작
+      </button>
+
+      <!--
+        리셋 버튼입니다.
+        onclick="resetWatch()" : 클릭하면 모든 시간을 0으로 되돌립니다
+      -->
+      <button
+        onclick="resetWatch()"
+        class="bg-gray-600 hover:bg-gray-500 active:bg-gray-700 text-white font-bold px-6 py-3 rounded-2xl text-base transition-colors duration-150"
+      >
+        리셋
+      </button>
+
+    </div>
+  </div><!-- 카드 끝 -->
+
+  <script>
+    // ─────────────────────────────────────────────
+    // 상태 변수들
+    //
+    // startTime  : 타이머를 시작한 순간의 시각 (밀리초 단위)
+    // elapsed    : 지금까지 흐른 시간 (밀리초 단위)
+    //              일시정지했을 때 경과 시간을 여기에 저장해 둡니다
+    // timerId    : setInterval이 반환하는 ID
+    //              clearInterval(timerId)로 타이머를 멈출 때 씁니다
+    // isRunning  : 현재 실행 중인지 여부 (true/false)
+    // ─────────────────────────────────────────────
+    let startTime  = 0;
+    let elapsed    = 0;
+    let timerId    = null;
+    let isRunning  = false;
+
+    // ─────────────────────────────────────────────
+    // 시작 / 일시정지 토글 함수
+    // 버튼을 누를 때마다 실행 ↔ 정지를 전환합니다.
+    // ─────────────────────────────────────────────
+    function toggleStartStop() {
+      if (isRunning) {
+        pause();  // 실행 중이면 → 일시정지
+      } else {
+        start();  // 멈춰 있으면 → 시작
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // 시작 함수
+    //
+    // Date.now()는 현재 시각을 밀리초로 반환합니다.
+    // 예) 1711234567890 (1970년 1월 1일부터 지금까지의 밀리초 수)
+    //
+    // startTime = Date.now() - elapsed 로 설정하는 이유:
+    //   일시정지 후 재시작할 때 이미 흐른 시간(elapsed)을 빼줘야
+    //   처음부터 다시 세지 않고 이어서 셀 수 있습니다!
+    //   (마치 정지한 지점부터 다시 시작하는 것처럼요)
+    // ─────────────────────────────────────────────
+    function start() {
+      startTime = Date.now() - elapsed;
+
+      /*
+        setInterval(함수, 간격ms) 은 일정 간격마다 함수를 반복 실행합니다.
+        여기서는 10ms(0.01초)마다 tick() 함수를 호출합니다.
+        마치 시계의 톱니바퀴가 규칙적으로 돌아가는 것과 같아요!
+      */
+      timerId   = setInterval(tick, 10);
+      isRunning = true;
+
+      // 버튼 텍스트를 "일시정지"로 바꾸고 색을 노란색으로 변경합니다
+      const btn = document.getElementById("startStopBtn");
+      btn.textContent = "일시정지";
+      btn.className   = btn.className
+        .replace("bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600",
+                 "bg-amber-500 hover:bg-amber-400 active:bg-amber-600");
+    }
+
+    // ─────────────────────────────────────────────
+    // 일시정지 함수
+    //
+    // clearInterval(timerId) 로 반복 실행을 멈춥니다.
+    // 현재 경과 시간(elapsed)을 저장해두어 나중에 이어서 셀 수 있게 합니다.
+    // ─────────────────────────────────────────────
+    function pause() {
+      clearInterval(timerId);             // 타이머 반복 실행 중지
+      elapsed   = Date.now() - startTime; // 현재까지 흐른 시간을 저장
+      isRunning = false;
+
+      // 버튼 텍스트를 "시작"으로 바꾸고 색을 초록색으로 되돌립니다
+      const btn = document.getElementById("startStopBtn");
+      btn.textContent = "시작";
+      btn.className   = btn.className
+        .replace("bg-amber-500 hover:bg-amber-400 active:bg-amber-600",
+                 "bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600");
+    }
+
+    // ─────────────────────────────────────────────
+    // 리셋 함수
+    // 모든 변수를 초기값으로 되돌리고 화면도 00:00:00으로 리셋합니다.
+    // ─────────────────────────────────────────────
+    function resetWatch() {
+      clearInterval(timerId); // 혹시 실행 중이면 멈춥니다
+      elapsed   = 0;
+      startTime = 0;
+      isRunning = false;
+
+      // 화면을 초기 상태로 되돌립니다
+      document.getElementById("display").textContent = "00:00:00";
+      document.getElementById("millis").textContent  = ".00";
+
+      // 버튼도 "시작" 초록색으로 되돌립니다
+      const btn = document.getElementById("startStopBtn");
+      btn.textContent = "시작";
+      btn.className   = btn.className
+        .replace("bg-amber-500 hover:bg-amber-400 active:bg-amber-600",
+                 "bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600");
+    }
+
+    // ─────────────────────────────────────────────
+    // tick 함수 — 10ms마다 자동으로 호출됩니다
+    //
+    // 현재 시각에서 시작 시각을 빼면 경과 밀리초를 구할 수 있습니다.
+    // 그 값을 시/분/초/밀리초로 쪼개서 화면에 표시합니다.
+    // ─────────────────────────────────────────────
+    function tick() {
+      const now = Date.now() - startTime; // 경과 밀리초 (예: 75432ms)
+
+      /*
+        밀리초를 시/분/초/센티초(1/100초)로 변환합니다.
+        Math.floor()는 소수점을 버리고 정수만 남깁니다 (내림).
+
+        예시: now = 75432ms 일 때
+          센티초 = Math.floor(75432 / 10) % 100 = 7543 % 100 = 43
+          초     = Math.floor(75432 / 1000) % 60 = 75 % 60   = 15
+          분     = Math.floor(75432 / 60000) % 60 = 1 % 60   =  1
+          시     = Math.floor(75432 / 3600000)    = 0
+        → 표시: 00:01:15 .43
+      */
+      const cs   = Math.floor(now / 10)      % 100; // 센티초 (0~99)
+      const secs = Math.floor(now / 1000)    % 60;  // 초     (0~59)
+      const mins = Math.floor(now / 60000)   % 60;  // 분     (0~59)
+      const hrs  = Math.floor(now / 3600000);       // 시     (제한 없음)
+
+      // pad(숫자, 자릿수) : 숫자가 짧으면 앞에 0을 채웁니다
+      // 예) pad(5, 2) → "05",  pad(123, 2) → "123"
+      document.getElementById("display").textContent =
+        pad(hrs, 2) + ":" + pad(mins, 2) + ":" + pad(secs, 2);
+      document.getElementById("millis").textContent =
+        "." + pad(cs, 2);
+    }
+
+    // ─────────────────────────────────────────────
+    // pad 함수 — 숫자 앞에 0을 채워주는 도우미 함수
+    //
+    // String(n)     : 숫자를 문자열로 바꿉니다 (5 → "5")
+    // padStart(2,'0'): 전체 길이가 2가 되도록 앞에 "0"을 채웁니다
+    //                  "5" → "05", "12" → "12"
+    // ─────────────────────────────────────────────
+    function pad(n, digits) {
+      return String(n).padStart(digits, "0");
+    }
+  </script>
+
+</body>
+</html>

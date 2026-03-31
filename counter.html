@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>카운터 앱</title>
+
+  <!-- Tailwind CSS를 인터넷에서 불러옵니다 (설치 없이 바로 사용 가능!) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+  <!--
+    전체를 감싸는 카드 박스입니다.
+    - bg-white : 흰색 배경
+    - rounded-2xl : 모서리를 둥글게
+    - shadow-lg : 그림자 효과
+    - p-10 : 안쪽 여백(padding)
+    - text-center : 글자를 가운데 정렬
+  -->
+  <div class="bg-white rounded-2xl shadow-lg p-10 text-center w-80">
+
+    <!-- 앱 제목 -->
+    <h1 class="text-2xl font-bold text-gray-700 mb-6">카운터</h1>
+
+    <!--
+      현재 숫자를 보여주는 영역입니다.
+      id="count" 라고 이름을 붙여두면 JavaScript에서 찾아 쓸 수 있어요.
+    -->
+    <div class="bg-blue-50 rounded-xl py-6 mb-8">
+      <span id="count" class="text-6xl font-extrabold text-blue-600">0</span>
+    </div>
+
+    <!-- 버튼 세 개를 가로로 나란히 배치합니다 -->
+    <div class="flex gap-3 justify-center">
+
+      <!--
+        감소 버튼 (-1)
+        onclick="decrease()" → 버튼을 클릭하면 decrease 함수가 실행됩니다
+      -->
+      <button
+        onclick="decrease()"
+        class="flex-1 bg-blue-400 hover:bg-blue-500 active:bg-blue-600 text-white font-bold py-3 rounded-xl text-xl transition-colors duration-150"
+      >
+        −
+      </button>
+
+      <!--
+        리셋 버튼
+        onclick="reset()" → 버튼을 클릭하면 reset 함수가 실행됩니다
+      -->
+      <button
+        onclick="reset()"
+        class="flex-1 bg-blue-200 hover:bg-blue-300 active:bg-blue-400 text-blue-800 font-bold py-3 rounded-xl text-sm transition-colors duration-150"
+      >
+        리셋
+      </button>
+
+      <!--
+        증가 버튼 (+1)
+        onclick="increase()" → 버튼을 클릭하면 increase 함수가 실행됩니다
+      -->
+      <button
+        onclick="increase()"
+        class="flex-1 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold py-3 rounded-xl text-xl transition-colors duration-150"
+      >
+        +
+      </button>
+
+    </div>
+  </div>
+
+  <script>
+    // 현재 카운트 값을 저장하는 변수입니다.
+    // 마치 점수판의 현재 점수라고 생각하면 됩니다!
+    let count = 0;
+
+    // 화면의 숫자를 최신 count 값으로 업데이트하는 함수입니다.
+    // 값이 바뀔 때마다 이 함수를 호출해서 화면을 새로 그립니다.
+    function updateDisplay() {
+      // id가 "count"인 요소를 찾아서 안의 글자를 바꿉니다
+      const countEl = document.getElementById("count");
+      countEl.textContent = count;
+
+      // 숫자가 음수면 빨간색, 양수면 파란색, 0이면 기본 파란색으로 색을 바꿉니다
+      if (count < 0) {
+        countEl.className = "text-6xl font-extrabold text-red-500";
+      } else if (count > 0) {
+        countEl.className = "text-6xl font-extrabold text-blue-700";
+      } else {
+        countEl.className = "text-6xl font-extrabold text-blue-600";
+      }
+    }
+
+    // + 버튼을 눌렀을 때 실행됩니다.
+    // count를 1 올리고, 화면을 다시 그립니다.
+    function increase() {
+      count = count + 1; // count += 1; 이라고 써도 똑같습니다
+      updateDisplay();
+    }
+
+    // − 버튼을 눌렀을 때 실행됩니다.
+    // count를 1 내리고, 화면을 다시 그립니다.
+    function decrease() {
+      count = count - 1;
+      updateDisplay();
+    }
+
+    // 리셋 버튼을 눌렀을 때 실행됩니다.
+    // count를 0으로 되돌리고, 화면을 다시 그립니다.
+    function reset() {
+      count = 0;
+      updateDisplay();
+    }
+  </script>
+
+</body>
+</html>
